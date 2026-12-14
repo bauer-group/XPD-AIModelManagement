@@ -1,6 +1,29 @@
 # CHANGELOG
 
 
+## v1.2.2 (2026-12-14)
+
+### Bug Fixes
+
+- **deps**: Migrated to huggingface-hub 2 and httpx2
+  ([`4feec81`](https://github.com/bauer-group/XPD-AIModelManagement/commit/4feec81ab4c106b317ecc1c61399395d6be09194))
+
+### Chores
+
+- **ci**: Removed issue AI summary workflow
+  ([`80e2ca7`](https://github.com/bauer-group/XPD-AIModelManagement/commit/80e2ca7f2c75bac8b67bad04053cd01f7a72b33b))
+
+### Continuous Integration
+
+- **dependabot**: Moved the update schedule to Sunday afternoon
+  ([`55a1966`](https://github.com/bauer-group/XPD-AIModelManagement/commit/55a1966700b4293c2ea8c7128c28d1d77d08afb0))
+
+### Documentation
+
+- Update README.MD [automated]
+  ([`c020924`](https://github.com/bauer-group/XPD-AIModelManagement/commit/c0209249f44153f4bb4002e781ca9d2751839235))
+
+
 ## v1.2.1 (2026-07-27)
 
 ### Bug Fixes
