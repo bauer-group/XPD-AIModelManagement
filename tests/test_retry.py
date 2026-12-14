@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 from botocore.exceptions import (
     ClientError,
@@ -40,7 +40,7 @@ from bg_ai_model_management.net.retry import (
 
 from .conftest import FakeSleep
 
-_REQUEST = httpx.Request("GET", "https://huggingface.co/api/models/org/name")
+_REQUEST = httpx2.Request("GET", "https://huggingface.co/api/models/org/name")
 
 
 def client_error(code: str = "", *, status: int | None = None) -> ClientError:
@@ -52,7 +52,7 @@ def client_error(code: str = "", *, status: int | None = None) -> ClientError:
 
 
 def hub_error(exc_type: Any, status: int) -> Exception:
-    error: Exception = exc_type("hub said no", response=httpx.Response(status, request=_REQUEST))
+    error: Exception = exc_type("hub said no", response=httpx2.Response(status, request=_REQUEST))
     return error
 
 
@@ -73,8 +73,8 @@ def test_retryable_by_s3_response_status(status: int) -> None:
 def test_retryable_by_hub_response_status(status: int) -> None:
     assert (
         is_retryable(
-            httpx.HTTPStatusError(
-                "x", request=_REQUEST, response=httpx.Response(status, request=_REQUEST)
+            httpx2.HTTPStatusError(
+                "x", request=_REQUEST, response=httpx2.Response(status, request=_REQUEST)
             )
         )
         is True
@@ -84,13 +84,13 @@ def test_retryable_by_hub_response_status(status: int) -> None:
 @pytest.mark.parametrize(
     "exc",
     [
-        httpx.ConnectTimeout("timed out"),
-        httpx.ReadTimeout("timed out"),
-        httpx.WriteTimeout("timed out"),
-        httpx.PoolTimeout("timed out"),
-        httpx.ConnectError("refused"),
-        httpx.ReadError("reset"),
-        httpx.RemoteProtocolError("truncated"),
+        httpx2.ConnectTimeout("timed out"),
+        httpx2.ReadTimeout("timed out"),
+        httpx2.WriteTimeout("timed out"),
+        httpx2.PoolTimeout("timed out"),
+        httpx2.ConnectError("refused"),
+        httpx2.ReadError("reset"),
+        httpx2.RemoteProtocolError("truncated"),
         BotoConnectionError(error=OSError("down")),
         EndpointConnectionError(endpoint_url="https://s3.invalid"),
         ConnectTimeoutError(endpoint_url="https://s3.invalid"),
@@ -105,8 +105,8 @@ def test_transport_failures_are_retryable(exc: BaseException) -> None:
 @pytest.mark.parametrize("status", [400, 401, 403, 404, 405, 409, 412, 416, 501])
 def test_permanent_http_statuses_are_not_retryable(status: int) -> None:
     """403 and 404 are the ones that matter: retrying them wastes a minute per file."""
-    response = httpx.Response(status, request=_REQUEST)
-    assert is_retryable(httpx.HTTPStatusError("x", request=_REQUEST, response=response)) is False
+    response = httpx2.Response(status, request=_REQUEST)
+    assert is_retryable(httpx2.HTTPStatusError("x", request=_REQUEST, response=response)) is False
     assert is_retryable(client_error("Whatever", status=status)) is False
 
 
@@ -231,9 +231,9 @@ def test_exhausted_attempts_reraise_the_original_exception(fake_sleep: FakeSleep
 
 def test_exhausted_attempts_preserve_a_narrow_exception_type(fake_sleep: FakeSleep) -> None:
     def always() -> str:
-        raise httpx.ConnectTimeout("nope")
+        raise httpx2.ConnectTimeout("nope")
 
-    with pytest.raises(httpx.ConnectTimeout):
+    with pytest.raises(httpx2.ConnectTimeout):
         call_with_retry(always, attempts=2, sleep=fake_sleep)
 
 

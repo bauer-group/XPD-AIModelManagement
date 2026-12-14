@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 from bg_ai_model_management import shutdown
@@ -85,23 +85,23 @@ NOT_FOUND_BODY = {
 def source_for(handler: object, *, token: str | None = None) -> ModelScopeSource:
     """A source whose transport is driven by `handler`."""
     settings = ModelScopeSettings(endpoint="https://modelscope.test", token=token)  # type: ignore[arg-type]
-    client = httpx.Client(
-        transport=httpx.MockTransport(handler),  # type: ignore[arg-type]
+    client = httpx2.Client(
+        transport=httpx2.MockTransport(handler),  # type: ignore[arg-type]
         follow_redirects=True,
     )
     return ModelScopeSource(settings, client=client)
 
 
-def route(request: httpx.Request) -> httpx.Response:
+def route(request: httpx2.Request) -> httpx2.Response:
     """Dispatch on the path, the way the live host does."""
     path = request.url.path
     if path.endswith("/info/refs"):
-        return httpx.Response(200, content=REFS_BODY)
+        return httpx2.Response(200, content=REFS_BODY)
     if path.endswith("/repo/files"):
-        return httpx.Response(200, json=FILES_BODY)
+        return httpx2.Response(200, json=FILES_BODY)
     if "/resolve/" in path:
-        return httpx.Response(200, content=b"payload-bytes")
-    return httpx.Response(404)
+        return httpx2.Response(200, content=b"payload-bytes")
+    return httpx2.Response(404)
 
 
 def ref(revision: str = "master", repo_type: RepoType = RepoType.models) -> RepoRef:
@@ -136,9 +136,9 @@ def test_pin_sends_a_git_user_agent() -> None:
     """A generic agent gets "mirror self-forwarded loop detected" from the live host."""
     seen: dict[str, str] = {}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.update(request.headers)
-        return httpx.Response(200, content=REFS_BODY)
+        return httpx2.Response(200, content=REFS_BODY)
 
     source_for(handler).pin(ref())
     assert seen["user-agent"].startswith("git/")
@@ -147,7 +147,7 @@ def test_pin_sends_a_git_user_agent() -> None:
 def test_pin_passes_a_commit_sha_through_without_a_request() -> None:
     """A pinned SHA must not need the network — restoring an old revision relies on it."""
 
-    def refuse(_request: httpx.Request) -> httpx.Response:
+    def refuse(_request: httpx2.Request) -> httpx2.Response:
         raise AssertionError("pin() must not call out for an explicit commit SHA")
 
     sha = "a" * 40
@@ -168,7 +168,7 @@ def test_pin_rejects_datasets_before_any_request() -> None:
 
 def test_pin_reports_an_empty_ref_set_as_a_source_error() -> None:
     with pytest.raises(SourceError):
-        source_for(lambda _r: httpx.Response(200, content=b"0000")).pin(ref())
+        source_for(lambda _r: httpx2.Response(200, content=b"0000")).pin(ref())
 
 
 # ── list_files ───────────────────────────────────────────────────────────────
@@ -192,9 +192,9 @@ def test_every_file_is_presented_through_the_sha256_anchor() -> None:
 def test_list_files_pins_the_requested_revision() -> None:
     seen: dict[str, str] = {}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.update(request.url.params)
-        return httpx.Response(200, json=FILES_BODY)
+        return httpx2.Response(200, json=FILES_BODY)
 
     source_for(handler).list_files(pinned())
     assert seen["Revision"] == MASTER_SHA
@@ -208,38 +208,38 @@ def test_list_files_rejects_a_path_that_escapes_the_key_layout() -> None:
         "Data": {"Files": [{"Path": "../escape", "Type": "blob", "Size": 1, "Sha256": "ab"}]},
     }
     with pytest.raises(UnsafePathError):
-        source_for(lambda _r: httpx.Response(200, json=body)).list_files(pinned())
+        source_for(lambda _r: httpx2.Response(200, json=body)).list_files(pinned())
 
 
 # ── error translation ────────────────────────────────────────────────────────
 def test_a_failure_envelope_on_http_200_becomes_repo_not_found() -> None:
     """The live API answers 200 for a missing repo; status alone is not success."""
     with pytest.raises(RepoNotFoundError):
-        source_for(lambda _r: httpx.Response(200, json=NOT_FOUND_BODY)).list_files(pinned())
+        source_for(lambda _r: httpx2.Response(200, json=NOT_FOUND_BODY)).list_files(pinned())
 
 
 def test_an_unrecognised_envelope_code_becomes_a_source_error() -> None:
     body = {"Code": 500, "Message": "boom", "Success": False}
     with pytest.raises(SourceError):
-        source_for(lambda _r: httpx.Response(200, json=body)).list_files(pinned())
+        source_for(lambda _r: httpx2.Response(200, json=body)).list_files(pinned())
 
 
 def test_a_404_while_resolving_a_ref_is_a_missing_repository() -> None:
     """A deleted model must not be reported as a missing file inside a live repo."""
     with pytest.raises(RepoNotFoundError):
-        source_for(lambda _r: httpx.Response(404)).pin(ref())
+        source_for(lambda _r: httpx2.Response(404)).pin(ref())
 
 
 def test_a_404_while_listing_is_a_missing_repository() -> None:
     with pytest.raises(RepoNotFoundError):
-        source_for(lambda _r: httpx.Response(404)).list_files(pinned())
+        source_for(lambda _r: httpx2.Response(404)).list_files(pinned())
 
 
 def test_a_404_during_a_transfer_is_still_a_missing_file() -> None:
     """There the repository is known to exist, so the file is what is gone."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(404) if "/resolve/" in request.url.path else route(request)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(404) if "/resolve/" in request.url.path else route(request)
 
     source = source_for(handler)
     file = source.list_files(pinned())[0]
@@ -249,12 +249,12 @@ def test_a_404_during_a_transfer_is_still_a_missing_file() -> None:
 
 def test_an_auth_status_becomes_an_auth_error() -> None:
     with pytest.raises(AuthError):
-        source_for(lambda _r: httpx.Response(403)).list_files(pinned())
+        source_for(lambda _r: httpx2.Response(403)).list_files(pinned())
 
 
 def test_a_transport_failure_becomes_a_source_error() -> None:
-    def boom(_request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("no route to host")
+    def boom(_request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("no route to host")
 
     with pytest.raises(SourceError):
         source_for(boom).list_files(pinned())
@@ -270,9 +270,9 @@ def test_read_bytes_reassembles_the_chunks() -> None:
 def test_the_download_url_quotes_each_segment_but_keeps_slashes() -> None:
     seen: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(str(request.url))
-        return httpx.Response(200, content=b"x")
+        return httpx2.Response(200, content=b"x")
 
     source = source_for(handler)
     file = source._source_file(
@@ -292,9 +292,9 @@ def test_staged_writes_the_payload_and_always_cleans_up(tmp_path: Path) -> None:
 
 
 def test_staged_cleans_up_when_the_body_fails(tmp_path: Path) -> None:
-    def fail_on_download(request: httpx.Request) -> httpx.Response:
+    def fail_on_download(request: httpx2.Request) -> httpx2.Response:
         if "/resolve/" in request.url.path:
-            return httpx.Response(500)
+            return httpx2.Response(500)
         return route(request)
 
     source = source_for(fail_on_download)
@@ -321,17 +321,17 @@ def test_whoami_never_claims_an_identity() -> None:
 
 
 def test_ping_reports_the_credential_state_without_leaking_it() -> None:
-    anonymous = source_for(lambda _r: httpx.Response(200, text="ok")).ping()
+    anonymous = source_for(lambda _r: httpx2.Response(200, text="ok")).ping()
     assert "anonymous" in anonymous
 
-    detail = source_for(lambda _r: httpx.Response(200, text="ok"), token="secret").ping()
+    detail = source_for(lambda _r: httpx2.Response(200, text="ok"), token="secret").ping()
     assert "token set" in detail
     assert "secret" not in detail
 
 
 def test_ping_translates_an_unreachable_endpoint() -> None:
-    def boom(_request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectTimeout("timed out")
+    def boom(_request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectTimeout("timed out")
 
     with pytest.raises(SourceError):
         source_for(boom).ping()

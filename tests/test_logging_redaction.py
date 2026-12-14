@@ -283,7 +283,7 @@ def test_level_is_honoured() -> None:
         "Proxy-Authorization: Bearer {s}",
         "authorization={s}",
         '{{"authorization": "Bearer {s}"}}',
-        # A Python dict repr — how botocore and httpx render a header mapping.
+        # A Python dict repr — how botocore and httpx2 render a header mapping.
         "{{'Authorization': 'Bearer {s}'}}",
     ],
 )

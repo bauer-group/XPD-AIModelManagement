@@ -250,7 +250,7 @@ All log output goes to **stderr**, which is what makes `--json` safe to pipe:
 aimm hf-backup verify meta-llama/Llama-3-8B --json | jq -r .status
 ```
 
-Third-party loggers (`botocore`, `boto3`, `urllib3`, `s3transfer`, `httpx`, `httpcore`,
+Third-party loggers (`botocore`, `boto3`, `urllib3`, `s3transfer`, `httpx2`, `httpcore2`,
 `huggingface_hub`, `filelock`, `fsspec`) are damped to `WARNING` so `--log-level DEBUG`
 stays readable.
 

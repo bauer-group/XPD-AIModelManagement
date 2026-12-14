@@ -127,8 +127,9 @@ name. Two properties it guarantees, which your tool must not break:
    annotations, `mypy --strict` green.
 6. **English everywhere** — identifiers, docstrings, log messages, CLI help,
    error strings and all prose.
-7. **`huggingface_hub` is 1.x.** `hf_transfer` does not exist there. Never add
-   it.
+7. **`huggingface_hub` is 2.x, on `httpx2`.** `hf_transfer` does not exist there.
+   Never add it, and never import `httpx`: the Hub's errors derive from
+   `httpx2.HTTPError`, so mixing stacks silently breaks retry classification.
 8. **A new upstream hub implements `Source`,** the protocol in
    `tools/hfbackup/types.py` — six methods and a `kind`. Do not add a dispatch
    table, a plugin registry or a hub-selecting field inside `HubSettings`: each hub

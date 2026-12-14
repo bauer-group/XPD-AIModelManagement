@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 from typing import Any, ParamSpec, TypeVar, cast
 
-import httpx
+import httpx2
 from botocore.exceptions import (
     ClientError,
     ConnectTimeoutError,
@@ -62,7 +62,7 @@ _RETRYABLE_BOTO_TRANSPORT = (
 
 
 def _status_of(exc: BaseException) -> int | None:
-    """Best-effort HTTP status of an httpx-shaped exception, else None."""
+    """Best-effort HTTP status of an httpx2-shaped exception, else None."""
     response = getattr(exc, "response", None)
     status = getattr(response, "status_code", None)
     return status if isinstance(status, int) else None
@@ -71,9 +71,9 @@ def _status_of(exc: BaseException) -> int | None:
 def is_retryable(exc: BaseException) -> bool:
     """True only for transient failures.
 
-    Retryable: httpx transport and timeout errors; any httpx-shaped HTTP error whose
+    Retryable: httpx2 transport and timeout errors; any httpx2-shaped HTTP error whose
     status is in ``RETRYABLE_HTTP_STATUS`` (this covers ``HfHubHTTPError``, which derives
-    from ``httpx.HTTPError`` and carries a ``response``); botocore ``ClientError`` whose
+    from ``httpx2.HTTPError`` and carries a ``response``); botocore ``ClientError`` whose
     ``Error.Code`` is in ``RETRYABLE_S3_ERROR_CODES`` or whose HTTP status is retryable;
     botocore connection and timeout errors.
 
@@ -92,9 +92,9 @@ def is_retryable(exc: BaseException) -> bool:
         return isinstance(status, int) and status in RETRYABLE_HTTP_STATUS
     if isinstance(exc, _RETRYABLE_BOTO_TRANSPORT):
         return True
-    if isinstance(exc, (httpx.TimeoutException, httpx.TransportError)):
+    if isinstance(exc, (httpx2.TimeoutException, httpx2.TransportError)):
         return True
-    if isinstance(exc, httpx.HTTPError):
+    if isinstance(exc, httpx2.HTTPError):
         status = _status_of(exc)
         return status is not None and status in RETRYABLE_HTTP_STATUS
     return False

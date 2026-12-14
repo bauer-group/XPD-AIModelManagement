@@ -42,7 +42,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
-import httpx
+import httpx2
 
 from ... import errors
 from ...net.retry import call_with_retry
@@ -82,9 +82,9 @@ def is_commit_sha(value: str) -> bool:
 def _translated(
     context: str, *, missing: type[errors.AimmError] = errors.FileNotInRepoError
 ) -> Iterator[None]:
-    """Translate ModelScope and httpx failures into aimm's typed errors.
+    """Translate ModelScope and httpx2 failures into aimm's typed errors.
 
-    Clause order matters: `httpx.HTTPStatusError` derives from `httpx.HTTPError`, so the
+    Clause order matters: `httpx2.HTTPStatusError` derives from `httpx2.HTTPError`, so the
     status-bearing clause must precede the bare transport clause, or every 404 would be
     reported as "could not reach".
 
@@ -108,7 +108,7 @@ def _translated(
                 f"{context}: repository or revision not found on ModelScope."
             ) from exc
         raise errors.SourceError(f"{context}: {exc}") from exc
-    except httpx.HTTPStatusError as exc:
+    except httpx2.HTTPStatusError as exc:
         status = exc.response.status_code
         if status in _AUTH_STATUS:
             raise errors.AuthError(
@@ -117,7 +117,7 @@ def _translated(
         if status == 404:
             raise missing(f"{context}: not found (HTTP 404).") from exc
         raise errors.SourceError(f"{context}: ModelScope error (HTTP {status}).") from exc
-    except (httpx.TimeoutException, httpx.TransportError) as exc:
+    except (httpx2.TimeoutException, httpx2.TransportError) as exc:
         raise errors.SourceError(
             f"{context}: could not reach ModelScope ({type(exc).__name__})."
         ) from exc
@@ -142,7 +142,7 @@ class ModelScopeSource:
     kind = SourceKind.modelscope
 
     def __init__(
-        self, settings: ModelScopeSettings, *, client: httpx.Client | None = None
+        self, settings: ModelScopeSettings, *, client: httpx2.Client | None = None
     ) -> None:
         """Bind an HTTP client to the configured endpoint and credential.
 
@@ -153,14 +153,14 @@ class ModelScopeSource:
         self._settings = settings
         self._endpoint = settings.endpoint.rstrip("/")
         self._token = settings.token.get_secret_value() if settings.token is not None else None
-        self._timeout = httpx.Timeout(
+        self._timeout = httpx2.Timeout(
             connect=settings.connect_timeout,
             read=settings.read_timeout,
             write=settings.read_timeout,
             pool=settings.connect_timeout,
         )
         self._owns_client = client is None
-        self._client = client if client is not None else httpx.Client(follow_redirects=True)
+        self._client = client if client is not None else httpx2.Client(follow_redirects=True)
 
     def close(self) -> None:
         """Release the connection pool, but only if this instance created it."""
@@ -376,7 +376,7 @@ class ModelScopeSource:
         quoted = "/".join(quote(segment, safe="") for segment in path.split("/"))
         return f"{self._endpoint}/models/{repo_id}/resolve/{revision}/{quoted}"
 
-    def _open_response(self, url: str) -> httpx.Response:
+    def _open_response(self, url: str) -> httpx2.Response:
         """Open one streaming GET and validate its status. Retried as a unit."""
         request = self._client.build_request(
             "GET", url, headers=self._headers(), timeout=self._timeout
@@ -396,7 +396,7 @@ class ModelScopeSource:
         *,
         params: Mapping[str, str] | None = None,
         git: bool = False,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         return self._client.request(
             method,
             url,

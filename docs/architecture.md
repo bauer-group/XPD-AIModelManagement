@@ -306,7 +306,7 @@ flowchart TD
   Q1 -- no --> DISK
   Q1 -- yes --> STREAM
   INLINE["INLINE: single PutObject from RAM<br/>ContentLength + ChecksumSHA256"]
-  STREAM["STREAM: httpx stream -&gt; hand-rolled MPU<br/>no disk, digests computed in flight"]
+  STREAM["STREAM: httpx2 stream -&gt; hand-rolled MPU<br/>no disk, digests computed in flight"]
   DISK["DISK: hf_hub_download to staging,<br/>hash, MPU from file, rmtree"]
 ```
 
@@ -508,7 +508,7 @@ longer embeddable and no longer testable.
 
 | Retry | Never retry |
 | --- | --- |
-| `httpx.TransportError`, `httpx.TimeoutException` | HTTP 401/403/404 |
+| `httpx2.TransportError`, `httpx2.TimeoutException` | HTTP 401/403/404 |
 | `HfHubHTTPError` with 429 or 5xx | `GatedRepoError`, `RepositoryNotFoundError`, `RevisionNotFoundError` |
 | `botocore.exceptions.ClientError` with `RequestTimeout`, `SlowDown`, `InternalError`, `ServiceUnavailable`, 503, 500 | `NoSuchBucket`, `AccessDenied`, `InvalidStorageClass` |
 | `ConnectionError`, `EndpointConnectionError` | `IntegrityError`, `ObjectTooLargeError`, any `ValueError` |
@@ -825,7 +825,7 @@ never overwritten.
 
 - Two log formats behind one flag: `--log-format text` (default, `rich` console) and
   `--log-format json` (one JSON line per record, for Loki or ELK). Both pass through the same
-  redaction filter. `botocore`, `boto3`, `urllib3`, `s3transfer` and `httpx` are damped to
+  redaction filter. `botocore`, `boto3`, `urllib3`, `s3transfer` and `httpx2` are damped to
   WARNING.
 - Every run has a `run_id` that appears in every log record, in the manifest and in the
   `--json` report.
@@ -897,5 +897,5 @@ image and a lockfile: [ADR 0006](adr/0006-pypi-distribution.md), which supersede
   streaming path therefore uses `get_session().stream(...)` as the primary variant;
   `HfFileSystem` is only the documented fallback.
 - Both streaming routes work but are not documented by Hugging Face as a "byte streaming
-  recipe". `huggingface_hub` is therefore pinned to `>=1.24,<2` and a smoke test checks the
+  recipe". `huggingface_hub` is therefore pinned to `>=2.7,<3` and a smoke test checks the
   assumption on every CI run.

@@ -69,10 +69,10 @@ Every runtime dependency carries **both** bounds:
 | Lower (`>=`) | the version actually **verified** during design. Raising it is always safe; guessing lower is not |
 | Upper (`<`) | the next **major**, where the vendor is allowed to break us. This buys what a lockfile would have bought, without freezing our consumers |
 
-Two upper bounds are tighter than "next major", both deliberately: `httpx` is capped below
-1.0 because it is pre-1.0 and the *minor* is its breaking axis (and `huggingface_hub` 1.x
-independently requires it), and `rich` is capped below 17 to admit the verified-adjacent 16.x
-and no further.
+One upper bound is tighter than "next major", deliberately: `rich` is capped below 17 to
+admit the verified-adjacent 16.x and no further. (Until `huggingface_hub` 2.0, `httpx` was
+capped below 1.0 as well; hub 2 moved to `httpx2`, which follows semver within 2.x, so it
+now carries the ordinary next-major bound.)
 
 Developer tools (`ruff`, `mypy`, `types-boto3`, `build`, `twine`, `pre-commit`,
 `python-semantic-release`) carry **no** upper bound: they are never imported by shipped code,

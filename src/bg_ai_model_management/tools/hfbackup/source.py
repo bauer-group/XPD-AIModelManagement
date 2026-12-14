@@ -24,7 +24,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import httpx
+import httpx2
 from huggingface_hub import HfApi, RepoFile, hf_hub_download, hf_hub_url
 from huggingface_hub.errors import (
     GatedRepoError,
@@ -37,7 +37,7 @@ from huggingface_hub.errors import (
 )
 
 # `huggingface_hub.utils` is the documented public path for all five of these (verified
-# present on hub 1.24.0), but its __init__ declares no __all__ and re-exports them with a
+# present on hub 1.24.0 and 2.7.0), but its __init__ declares no __all__ and re-exports them with a
 # plain import. mypy --strict implies --no-implicit-reexport and therefore rejects them.
 # The alternative is importing from huggingface_hub.utils._http / ._auth / ._headers /
 # ._validators, i.e. binding this tool to private module paths that upstream is free to
@@ -77,7 +77,7 @@ def _translated(context: str) -> Iterator[None]:
     does not exist" for a repository that merely needs its licence accepted — an
     actively misleading diagnostic for a backup tool. Likewise
     ``RemoteEntryNotFoundError`` derives from ``HfHubHTTPError`` and must precede it,
-    and ``HfHubHTTPError`` itself derives from ``httpx.HTTPError`` so the bare transport
+    and ``HfHubHTTPError`` itself derives from ``httpx2.HTTPError`` so the bare transport
     clause must come LAST or it would swallow every Hub status error.
 
     ``LocalEntryNotFoundError`` (raised by ``hf_hub_download`` when a connection blip
@@ -122,7 +122,7 @@ def _translated(context: str) -> Iterator[None]:
         raise errors.SourceError(f"{context}: Hugging Face Hub error (HTTP {status}).") from exc
     except HFValidationError as exc:
         raise errors.ConfigError(f"{context}: {exc}") from exc
-    except (httpx.TimeoutException, httpx.TransportError) as exc:
+    except (httpx2.TimeoutException, httpx2.TransportError) as exc:
         raise errors.SourceError(
             f"{context}: could not reach the Hugging Face Hub ({type(exc).__name__})."
         ) from exc
@@ -282,7 +282,7 @@ class HubSource:
             response = call_with_retry(lambda: self._open_response(stack, url, headers))
             yield response.iter_bytes(self._settings.chunk_size)
 
-    def _open_response(self, stack: ExitStack, url: str, headers: dict[str, str]) -> httpx.Response:
+    def _open_response(self, stack: ExitStack, url: str, headers: dict[str, str]) -> httpx2.Response:
         """Open one streaming GET and validate its status. Retried as a unit.
 
         On success the response's close callback is handed to ``stack``, which the
@@ -293,7 +293,7 @@ class HubSource:
         with ``timeout=None``, so a stalled CDN connection would block a worker thread
         forever — no exception, no progress, nothing for the retry layer to catch.
         """
-        timeout = httpx.Timeout(
+        timeout = httpx2.Timeout(
             connect=self._settings.connect_timeout,
             read=self._settings.read_timeout,
             write=self._settings.read_timeout,

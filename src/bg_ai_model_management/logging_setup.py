@@ -21,8 +21,8 @@ NOISY_LOGGERS: tuple[str, ...] = (
     "boto3",
     "urllib3",
     "s3transfer",
-    "httpx",
-    "httpcore",
+    "httpx2",
+    "httpcore2",
     "huggingface_hub",
     "filelock",
     "fsspec",
@@ -55,7 +55,7 @@ MASK = "***"
 _FIELDS = "|".join(sorted((re.escape(n) for n in SECRET_FIELD_NAMES), key=len, reverse=True))
 # Quoted member: "api_key": "value" / 'api_key': 'value' -> keep the quotes, mask the
 # value. Both quote styles matter: JSON uses double, a Python dict repr (how botocore and
-# httpx render a header mapping) uses single.
+# httpx2 render a header mapping) uses single.
 _JSON_KV = re.compile(rf"""(?i)(["'])([a-z0-9_.\-]*(?:{_FIELDS}))\1(\s*:\s*)(["'])[^"']*\4""")
 # `Authorization: Bearer <token>` must consume the value to END OF LINE. The generic _KV
 # value group below stops at the first whitespace, so it masked only the scheme word and

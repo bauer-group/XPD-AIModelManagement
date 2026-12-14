@@ -220,7 +220,7 @@ class HubSettings(BaseModel):
         validation_alias=AliasChoices("token", "HF_TOKEN"),
     )
     chunk_size: int = 1 << 20
-    #: huggingface_hub 1.x builds its shared client with ``timeout=None``, so a stalled
+    #: huggingface_hub (1.x and 2.x) builds its shared client with ``timeout=None``, so a stalled
     #: CDN connection would block a worker forever. These are passed explicitly on every
     #: raw streaming request; ``HF_HUB_DOWNLOAD_TIMEOUT`` only reaches the Hub's own
     #: downloader and never this tool's stream.

@@ -151,7 +151,7 @@ Only transient failures are retried, with full-jitter exponential backoff:
 
 | Retried | Never retried |
 | --- | --- |
-| `httpx` transport and timeout errors | HTTP 401 / 403 / 404 |
+| `httpx2` transport and timeout errors | HTTP 401 / 403 / 404 |
 | Hub HTTP errors with 408, 425, 429, 500, 502, 503, 504 | gated repository, repository not found, revision not found |
 | S3 `RequestTimeout`, `SlowDown`, `Throttling`, `InternalError`, `ServiceUnavailable`, and similar | `NoSuchBucket`, `AccessDenied`, invalid storage class |
 | botocore connection and read/connect timeout errors | any integrity error, any `ValueError`, `KeyboardInterrupt` |

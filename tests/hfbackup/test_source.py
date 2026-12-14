@@ -22,7 +22,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 from huggingface_hub import RepoFile, RepoFolder
 from huggingface_hub.errors import (
@@ -43,12 +43,12 @@ from bg_ai_model_management.tools.hfbackup.source import HubSource
 from bg_ai_model_management.tools.hfbackup.types import PinnedRepo, RepoRef, RepoType
 
 COMMIT = "3f8a1c0d9e2b4a6c8d0f1e3a5b7c9d1e2f4a6b8c"
-REQUEST = httpx.Request("GET", "https://huggingface.co/api/models/org/name")
+REQUEST = httpx2.Request("GET", "https://huggingface.co/api/models/org/name")
 
 
 def hub_http_error(exc_type: Any, status: int) -> Exception:
     """Build a huggingface_hub HTTP error the way the library itself does."""
-    error: Exception = exc_type("hub said no", response=httpx.Response(status, request=REQUEST))
+    error: Exception = exc_type("hub said no", response=httpx2.Response(status, request=REQUEST))
     return error
 
 
@@ -704,7 +704,7 @@ def test_open_stream_passes_an_explicit_timeout(
         list(chunks)
 
     timeout = fake_session.calls[0]["timeout"]
-    assert isinstance(timeout, httpx.Timeout)
+    assert isinstance(timeout, httpx2.Timeout)
     assert timeout.read == 120.0
     assert timeout.connect == 15.0
 
@@ -780,9 +780,9 @@ def test_open_stream_does_not_retry_a_permanent_failure(
 def test_a_transport_failure_is_translated_into_a_typed_error(
     pinned: PinnedRepo, monkeypatch: pytest.MonkeyPatch, instant_hub_retry: None
 ) -> None:
-    """Regression: httpx transport errors escaped `_translated` unwrapped.
+    """Regression: httpx2 transport errors escaped `_translated` unwrapped.
 
-    `httpx.ConnectError` is neither an `HfHubHTTPError` nor an `HFValidationError`, so it
+    `httpx2.ConnectError` is neither an `HfHubHTTPError` nor an `HFValidationError`, so it
     passed straight through the translation and `aimm.main.run` reported "unexpected
     internal error" with a raw traceback and exit code 1 — including from `doctor`, the
     command that exists to diagnose exactly this.
@@ -790,7 +790,7 @@ def test_a_transport_failure_is_translated_into_a_typed_error(
 
     class DeadSession:
         def stream(self, *args: Any, **kwargs: Any) -> Any:
-            raise httpx.ConnectError("connection refused")
+            raise httpx2.ConnectError("connection refused")
 
     monkeypatch.setattr(source_module, "get_session", lambda: DeadSession())
 
@@ -799,7 +799,7 @@ def test_a_transport_failure_is_translated_into_a_typed_error(
         build(FakeApi()).open_stream(pinned, repo_file("a.bin")),
     ):
         pass
-    assert isinstance(caught.value.__cause__, httpx.ConnectError)
+    assert isinstance(caught.value.__cause__, httpx2.ConnectError)
 
 
 def test_whoami_translates_a_transport_failure() -> None:
@@ -807,7 +807,7 @@ def test_whoami_translates_a_transport_failure() -> None:
 
     class DeadApi(FakeApi):
         def whoami(self) -> dict[str, Any]:
-            raise httpx.ConnectTimeout("timed out")
+            raise httpx2.ConnectTimeout("timed out")
 
     with pytest.raises(errors.SourceError):
         build(DeadApi()).whoami()
