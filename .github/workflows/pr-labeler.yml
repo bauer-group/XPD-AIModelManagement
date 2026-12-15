@@ -10,14 +10,14 @@
 #                 "Not Found" if it is missing.
 #  PERMISSIONS  : Granted here, mirroring the called workflow -- delegation does
 #                 not work, the token is minted from this caller's scopes. Uses
-#                 pull_request_target, which is safe here ONLY because the
-#                 reusable workflow does not check out untrusted code. Do not
-#                 add a checkout step.
+#                 pull_request: pull_request_target is blocked in public
+#                 repositories since 2026-12-02. Fork PRs are skipped by the
+#                 reusable workflow (their token is read-only).
 # =============================================================================
 name: 🏷️ PR Labeler
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, edited]
 
 permissions:
